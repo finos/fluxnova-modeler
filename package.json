@@ -47,6 +47,11 @@
     "type": "git",
     "url": "https://github.com/finos/fluxnova-modeler"
   },
+  "overrides": {
+    "handlebars": "^4.7.10",
+    "immutable": "^5.1.8",
+    "shell-quote": "^1.11.0"
+  },
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@babel/preset-env": "^7.29.0",
