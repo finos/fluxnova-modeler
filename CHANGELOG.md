@@ -6,6 +6,10 @@ All notable changes to the [Fluxnova Modeler](https://github.com/finos/fluxnova-
 
 **\_Note:** Yet to be released changes appear here.\_
 
+- Updated React and React DOM to 19.3.1
+- Updated the variable outline to a React 19-compatible release
+- Removed the unsupported React accessibility runtime helper and deprecated React test renderer
+
 
 ## 1.3.3
 
