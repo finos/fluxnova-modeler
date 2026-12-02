@@ -4,7 +4,15 @@ on:
   push:
     tags:
       - 'v*'
+
+permissions:
+  contents: read
+
 jobs:
+  license-check:
+    name: License Check
+    uses: ./.github/workflows/license-scanning.yml
+
   pre_release:
     name: Prepare release
     runs-on: ubuntu-latest
@@ -14,7 +22,7 @@ jobs:
       tag: ${{ steps.tag.outputs.TAG }}
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
       with:
         fetch-depth: 0
         fetch-tags: true
@@ -30,7 +38,7 @@ jobs:
 
   build_release:
     name: Build release
-    needs: pre_release
+    needs: [pre_release, license-check]
     strategy:
       matrix:
         os: [ ubuntu-latest, macos-latest, windows-2022 ]
@@ -43,11 +51,11 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v6
     - name: Use Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v6
       with:
-        node-version: 22
+        node-version: 24
         cache: 'npm'
     - name: Install dependencies
       run: npm ci

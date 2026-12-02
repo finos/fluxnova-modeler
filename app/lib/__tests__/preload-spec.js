@@ -29,7 +29,7 @@ describe('preload', function() {
   });
 
 
-  describe('backend#send', function() {
+  describe('backend#send (general)', function() {
 
     it('should throw error when an event outside of allowed list is sent', function() {
 
@@ -205,6 +205,29 @@ describe('preload', function() {
     });
 
 
+  });
+
+
+  describe('backend#send (OIDC events)', function() {
+
+    [
+      'oidc:getToken',
+      'oidc:login',
+      'oidc:logout'
+    ].forEach(event => {
+
+      it(`should allow ${event}`, function() {
+
+        // given
+        const { backend } = createPreload().getAppPreload();
+
+        // when
+        const send = () => backend.send(event, {});
+
+        // then
+        expect(send).not.to.throw();
+      });
+    });
   });
 });
 
