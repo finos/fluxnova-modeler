@@ -20,12 +20,13 @@ if (!plugins.length) {
   process.exit(0);
 }
 
-// On Windows npm is npm.cmd; on Unix it is npm
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// On Windows npm is npm.cmd, which Node only spawns via a shell
+const isWindows = process.platform === 'win32';
+const npm = isWindows ? 'npm.cmd' : 'npm';
 
 for (const pluginPath of plugins) {
   const absPath = path.resolve(ROOT_DIR, pluginPath);
-  const opts = { cwd: absPath, stdio: 'inherit' };
+  const opts = { cwd: absPath, stdio: 'inherit', shell: isWindows };
 
   console.log(`Building plugin at ${absPath}`);
 
@@ -35,6 +36,10 @@ for (const pluginPath of plugins) {
 
 function run(cmd, args, opts) {
   const result = spawnSync(cmd, args, opts);
+
+  if (result.error) {
+    console.error(`Failed to run ${cmd} ${args.join(' ')}:`, result.error.message);
+  }
 
   if (result.status !== 0) {
     process.exit(result.status || 1);
