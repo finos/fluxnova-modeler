@@ -1,7 +1,7 @@
 /**
- * Copies plugins listed under "modelerPlugins" in the root package.json into
- * the packaged application's resources directory so they are available at
- * runtime.
+ * Copies plugins listed in the gitignored modeler-plugins.local.json into the
+ * packaged application's resources directory so they are available at
+ * runtime. Release builds run without that file, so nothing is copied.
  *
  * Only the plugin descriptor (index.js) and the compiled output (dist/) are
  * copied — source files and node_modules are intentionally excluded.
@@ -10,17 +10,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT_DIR = path.resolve(__dirname, '../..');
-
-const rootPkg = require(path.join(ROOT_DIR, 'package.json'));
+const getModelerPlugins = require('../get-modeler-plugins');
 
 module.exports = async function addPlugins(context) {
   const { appOutDir } = context;
 
-  const plugins = rootPkg.modelerPlugins || [];
+  const plugins = getModelerPlugins();
 
-  for (const pluginPath of plugins) {
-    const absPluginPath = path.resolve(ROOT_DIR, pluginPath);
+  for (const absPluginPath of plugins) {
     const pluginName = path.basename(absPluginPath);
     const destDir = path.join(appOutDir, 'resources', 'plugins', pluginName);
 
