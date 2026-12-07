@@ -1,6 +1,9 @@
 {
   "name": "plugins",
   "private": true,
+  "overrides": {
+    "shell-quote": "^1.11.0"
+  },
   "workspaces": [
     "./*"
   ],
