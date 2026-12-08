@@ -113,6 +113,107 @@ describe('<FormEditor>', function() {
       expect(createCachedStateSpy).not.to.have.been.called;
     });
 
+    [
+      JSON.stringify(JSON.parse(schema)),
+      `${JSON.stringify(JSON.parse(schema), null, 2).replace(/\n/g, '\r\n')}\r\n`
+    ].forEach((source, index) => {
+      it(`retains unsaved components and undo history across tab switches (format ${index + 1})`, async function() {
+        const cache = new Cache();
+        let { instance, unmount } = await renderEditor(source, { cache });
+        await waitFor(() => {
+          expect(instance.getCached().lastSchema).to.exist;
+        });
+        const { form } = instance.getCached();
+        const editor = form.getEditor();
+        const commandStack = editor.get('commandStack');
+        const component = { id: 'added', key: 'added', type: 'textfield', label: 'Added' };
+
+        editor.schema.components.push(component);
+        commandStack.execute(1);
+
+        const components = JSON.parse(JSON.stringify(editor.schema.components));
+        const stackIdx = commandStack._stackIdx;
+        const importSpy = sinon.spy(editor, 'importSchema');
+
+        for (let i = 0; i < 2; i++) {
+          unmount();
+          ({ instance, unmount } = await renderEditor(source, { cache, waitForImport: false }));
+
+          expect(instance.getCached().form).to.equal(form);
+          expect(editor.schema.components).to.eql(components);
+          expect(commandStack._stackIdx).to.equal(stackIdx);
+          expect(instance.isDirty()).to.be.true;
+          expect(commandStack.canUndo()).to.be.true;
+        }
+
+        expect(importSpy).not.to.have.been.called;
+        commandStack.undo();
+        expect(instance.isDirty()).to.be.false;
+        commandStack.redo();
+        expect(instance.isDirty()).to.be.true;
+      });
+    });
+
+    it('retains unsaved edits after saving and switching tabs', async function() {
+      const cache = new Cache();
+      let { instance, unmount } = await renderEditor(schema, { cache });
+      await waitFor(() => {
+        expect(instance.getCached().lastSchema).to.exist;
+      });
+
+      const { form } = instance.getCached();
+      const editor = form.getEditor();
+      const commandStack = editor.get('commandStack');
+
+      commandStack.execute(1);
+      const saved = instance.getXML();
+      await waitFor(() => {
+        expect(instance.isDirty()).to.be.false;
+      });
+
+      editor.schema.components.push({ id: 'added', key: 'added', type: 'textfield', label: 'Added' });
+      commandStack.execute(2);
+      const components = JSON.parse(JSON.stringify(editor.schema.components));
+      const importSpy = sinon.spy(editor, 'importSchema');
+
+      unmount();
+      ({ instance } = await renderEditor(saved, { cache, waitForImport: false }));
+
+      expect(editor.schema.components).to.eql(components);
+      expect(instance.isDirty()).to.be.true;
+      expect(importSpy).not.to.have.been.called;
+    });
+
+    it('imports changed document contents when returning to a cached form', async function() {
+      const cache = new Cache();
+      const source = JSON.stringify(JSON.parse(schema));
+      const { instance, unmount } = await renderEditor(source, { cache });
+      await waitFor(() => {
+        expect(instance.getCached().lastSchema).to.exist;
+      });
+      const { form } = instance.getCached();
+      const importSpy = sinon.spy(form.getEditor(), 'importSchema');
+      const updated = { ...JSON.parse(source), id: 'updated-form' };
+
+      unmount();
+      await renderEditor(JSON.stringify(updated), { cache });
+
+      expect(importSpy).to.have.been.calledOnce;
+      expect(form.getSchema().id).to.equal('updated-form');
+    });
+
+    it('does not skip an explicit document update back to the original input', async function() {
+      const source = JSON.stringify(JSON.parse(schema));
+      const { instance } = await renderEditor(source);
+      await waitFor(() => {
+        expect(instance.getCached().lastSchema).to.exist;
+      });
+
+      expect(instance.isImportNeeded({
+        xml: JSON.stringify({ ...JSON.parse(source), id: 'updated-form' })
+      })).to.be.true;
+    });
+
   });
 
 
@@ -567,6 +668,7 @@ describe('<FormEditor>', function() {
       // then
       await waitFor(() => {
         expect(instance.getCached().lastSchema).to.be.null;
+        expect(instance.getCached().lastImportedSchema).to.be.null;
       });
     });
 
@@ -1505,8 +1607,10 @@ async function renderEditor(schema, options = {}) {
     const instance = ref.current;
 
     // properly mock form playground instantiation
-    const { form } = instance.getCached();
-    form.emit('formPlayground.rendered');
+    const { form, lastSchema } = instance.getCached();
+    if (!lastSchema) {
+      form.emit('formPlayground.rendered');
+    }
 
     if (!waitForImport) {
       resolve({
