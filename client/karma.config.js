@@ -142,7 +142,7 @@ module.exports = function(karma) {
             oneOf: [
               {
                 test: /[/\\][A-Z][^/\\]+\.svg$/,
-                use: 'react-svg-loader'
+                use: '@svgr/webpack'
               },
               {
                 test: /\.(bpmn|cmmn|dmn|xml|png|svg|form)$/,
