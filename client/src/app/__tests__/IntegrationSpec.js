@@ -28,13 +28,7 @@ import {
   ZeebeAPI
 } from './mocks';
 
-import { findRenderedComponentWithType } from 'react-dom/test-utils';
-
 import { TabsProvider } from '../';
-
-import { BpmnEditor } from '../tabs/bpmn/BpmnEditor';
-
-import { MultiSheetTab } from '../tabs/MultiSheetTab';
 
 import integrationSpec1XML from './IntegrationSpec.1.xml';
 import integrationSpec2XML from './IntegrationSpec.2.xml';
@@ -68,7 +62,7 @@ describe('Integration', function() {
     it.skip('should reimport on externally changed file', async function() {
 
       // given
-      const multiSheetTab = findRenderedComponentWithType(app, MultiSheetTab);
+      const multiSheetTab = getMultiSheetTab(app);
 
       await ensureLastXML(multiSheetTab);
 
@@ -80,7 +74,7 @@ describe('Integration', function() {
         }
       });
 
-      const modeler = findRenderedComponentWithType(app, BpmnEditor).getModeler();
+      const modeler = getBpmnEditor(app).getModeler();
 
       expect(modeler.xml).to.eql(integrationSpec2XML);
     });
@@ -89,9 +83,9 @@ describe('Integration', function() {
     it('should NOT reimport on tab selection with unsaved changes', async function() {
 
       // given
-      const multiSheetTab = findRenderedComponentWithType(app, MultiSheetTab);
+      const multiSheetTab = getMultiSheetTab(app);
 
-      const modeler = findRenderedComponentWithType(app, BpmnEditor).getModeler();
+      const modeler = getBpmnEditor(app).getModeler();
 
       const unsavedXML = ensureUnsavedChanges(modeler);
 
@@ -138,6 +132,14 @@ describe('Integration', function() {
 
 function noop() {}
 
+function getMultiSheetTab(app) {
+  return app.tabRef.current.tabRef.current;
+}
+
+function getBpmnEditor(app) {
+  return getMultiSheetTab(app).editorRef.current;
+}
+
 function createApp(options = {}) {
   const cache = options.cache || new Cache();
 
@@ -172,19 +174,21 @@ function createApp(options = {}) {
   const appRef = React.createRef();
 
   const rendered = render(
-    <App
-      ref={ appRef }
-      cache={ cache }
-      globals={ globals }
-      onError={ onError }
-      onMenuUpdate={ onMenuUpdate }
-      onReady={ onReady }
-      onTabChanged={ onTabChanged }
-      onTabShown={ onTabShown }
-      onWarning={ onWarning }
-      onWorkspaceChanged={ onWorkspaceChanged }
-      tabsProvider={ tabsProvider }
-    />
+    <React.StrictMode>
+      <App
+        ref={ appRef }
+        cache={ cache }
+        globals={ globals }
+        onError={ onError }
+        onMenuUpdate={ onMenuUpdate }
+        onReady={ onReady }
+        onTabChanged={ onTabChanged }
+        onTabShown={ onTabShown }
+        onWarning={ onWarning }
+        onWorkspaceChanged={ onWorkspaceChanged }
+        tabsProvider={ tabsProvider }
+      />
+    </React.StrictMode>
   );
 
   return {
