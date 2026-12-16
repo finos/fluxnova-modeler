@@ -1015,8 +1015,12 @@ export class DmnEditor extends CachedComponent {
     const modeler = new CamundaDmnModeler({
       ...options,
       position: 'absolute',
-      keyboard: {
-        bind: false
+      drd: {
+        ...options.drd,
+        keyboard: {
+          ...options.drd?.keyboard,
+          bind: false
+        }
       }
     });
 
