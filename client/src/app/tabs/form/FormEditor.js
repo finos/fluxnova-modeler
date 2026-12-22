@@ -176,9 +176,9 @@ export class FormEditor extends CachedComponent {
       return false;
     }
 
-    const { lastSchema } = this.getCached();
+    const { lastSchema, lastImportedSchema } = this.getCached();
 
-    return schema !== lastSchema;
+    return schema !== lastSchema && (prevSchema !== undefined || schema !== lastImportedSchema);
   }
 
   async importSchema(schema) {
@@ -219,11 +219,11 @@ export class FormEditor extends CachedComponent {
 
     if (this._isMounted) {
       const form = JSON.stringify(schemaJSON, null, FORM_JSON_SPACING);
-      await this.handleImport(error, warnings, form);
+      await this.handleImport(error, warnings, form, schema);
     }
   }
 
-  async handleImport(error, warnings, schema) {
+  async handleImport(error, warnings, schema, importedSchema = schema) {
     const { form } = this.getCached();
 
     const {
@@ -247,11 +247,13 @@ export class FormEditor extends CachedComponent {
     if (error) {
       this.setCached({
         engineProfile: null,
+        lastImportedSchema: null,
         lastSchema: null
       });
     } else {
       this.setCached({
         engineProfile,
+        lastImportedSchema: importedSchema,
         lastSchema: schema,
         stackIdx
       });
@@ -672,6 +674,7 @@ export class FormEditor extends CachedComponent {
       },
       engineProfile: null,
       form,
+      lastImportedSchema: null,
       lastSchema: null,
       stackIdx: -1
     };

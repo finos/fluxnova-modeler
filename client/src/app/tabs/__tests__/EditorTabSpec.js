@@ -10,10 +10,9 @@
 
 import React from 'react';
 
-import TestRenderer from 'react-test-renderer';
+import { render, screen } from '@testing-library/react';
 
 import { createTab } from './../EditorTab';
-import ErrorTab from './../ErrorTab';
 
 import {
   Editor as MockEditor,
@@ -53,12 +52,10 @@ describe('<EditorTab>', function() {
       sinon.stub(MockEditor.prototype, 'render').throwsException();
 
       // when
-      const {
-        wrapper
-      } = renderEditorTab();
+      renderEditorTab();
 
       // then
-      verifyChildIsPresent(wrapper, ErrorTab);
+      expect(screen.getByText('This tab crashed due to an unexpected error.')).to.exist;
     });
 
 
@@ -95,27 +92,19 @@ function renderEditorTab({
 } = {}) {
 
   const EditorTab = createTab(tab.name, providers);
+  const ref = React.createRef();
 
-  const testRenderer = TestRenderer.create(
+  const rendered = render(
     <EditorTab
+      ref={ ref }
       tab={ tab }
       onError={ onError }
       onShown={ onShown }
     />
   );
 
-  const instance = testRenderer.getInstance();
-
   return {
-    instance,
-    wrapper: testRenderer.root
+    ...rendered,
+    instance: ref.current
   };
-}
-
-function verifyChildIsPresent(wrapper, childType) {
-  function isChildPresent() {
-    return wrapper.findByType(childType);
-  }
-
-  expect(isChildPresent, `did not display ${childType.name}`).to.not.throw();
 }
