@@ -230,6 +230,29 @@ describe('KeyboardBindings', function() {
 
   });
 
+  [
+    { key: 'Z', ctrlKey: true, action: 'undo' },
+    { key: 'Z', metaKey: true, action: 'undo' },
+    { key: 'Y', ctrlKey: true, action: 'redo' },
+    { key: 'Z', metaKey: true, shiftKey: true, action: 'redo' }
+  ].forEach(({ key, action, ...modifiers }) => {
+
+    it(`should not repeat an already handled ${action} (${JSON.stringify(modifiers)})`, function() {
+      event = createKeyEvent(key, modifiers);
+      event.preventDefault();
+
+      keyboardBindings.update([ {
+        accelerator: action === 'undo' ? 'CommandOrControl + Z' : 'CommandOrControl + Y',
+        action
+      } ]);
+
+      keyboardBindings._keyDownHandler(event);
+
+      expect(actionSpy).not.to.have.been.called;
+    });
+
+  });
+
 
   it('selectAll', function() {
 

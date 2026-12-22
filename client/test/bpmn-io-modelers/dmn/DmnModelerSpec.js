@@ -15,6 +15,11 @@ import TestContainer from 'mocha-test-container-support';
 import DmnModeler from '../../../src/app/tabs/dmn/modeler/DmnModeler';
 import DrdViewer from '../../../src/app/tabs/dmn/modeler/DrdViewer';
 
+import { DmnEditor } from '../../../src/app/tabs/dmn/DmnEditor';
+import { DmnEditor as CloudDmnEditor } from '../../../src/app/tabs/cloud-dmn/DmnEditor';
+import KeyboardBindings from '../../../src/app/KeyboardBindings';
+import { getUndoRedoEntries } from '../../../src/app/tabs/getEditMenu';
+
 import diagramXML from './diagram.dmn';
 
 import Flags, { ENABLE_NEW_CONTEXT_PAD } from '../../../src/util/Flags';
@@ -80,6 +85,137 @@ describe('DmnModeler', function() {
 
     // then
     expect(modeler).to.exist;
+  });
+
+  [
+    [ 'platform', DmnEditor ],
+    [ 'cloud', CloudDmnEditor ]
+  ].forEach(([ platform, Editor ]) => {
+
+    describe(`${platform} editor keyboard undo/redo`, function() {
+      let modeler,
+          keyboardBindings;
+
+      beforeEach(async function() {
+        ({ modeler } = Editor.createCachedState({
+          getPlugins: () => [],
+          onAction: () => {}
+        }));
+
+        modeler.attachTo(modelerContainer);
+        await modeler.importXML(diagramXML);
+      });
+
+      afterEach(function() {
+        if (keyboardBindings) {
+          keyboardBindings.unbind();
+          keyboardBindings = null;
+        }
+
+        modeler.destroy();
+      });
+
+      [ 'drd', 'decisionTable', 'literalExpression' ].forEach(type => {
+        [ 'ctrlKey', 'metaKey' ].forEach(modifier => {
+
+          it(`should undo/redo one name change per shortcut in ${type} (${modifier})`, async function() {
+            const view = modeler.getViews().find(view => view.type === type);
+
+            await modeler.open(view);
+
+            const viewer = modeler.getActiveViewer();
+            const commandStack = viewer.get('commandStack');
+            const modeling = viewer.get('modeling');
+            const element = type === 'drd'
+              ? viewer.get('elementRegistry').get('DecisionTable')
+              : view.element;
+            const decision = type === 'drd' ? element.businessObject : element;
+
+            [ 'test', 'test 1', 'test 1 2', 'test 1 2 3', 'test 1 2 3 4' ].forEach(name => {
+              modeling.updateProperties(element, { name });
+            });
+
+            keyboardBindings = new KeyboardBindings({
+              menu: getUndoRedoEntries({ undo: true, redo: true }),
+              onAction: action => commandStack[action]()
+            });
+            keyboardBindings.bind();
+
+            const target = type === 'drd'
+              ? viewer.get('canvas').getContainer().querySelector('svg')
+              : viewer.get('keyboard').getBinding();
+            const undoSpy = sinon.spy(commandStack, 'undo');
+            const redoSpy = sinon.spy(commandStack, 'redo');
+
+            function press(key, keyCode, shiftKey = false) {
+              target.dispatchEvent(new KeyboardEvent('keydown', {
+                key,
+                keyCode,
+                [modifier]: true,
+                shiftKey,
+                bubbles: true,
+                cancelable: true
+              }));
+            }
+
+            press('z', 90);
+            expect(decision.name).to.equal('test 1 2 3');
+            expect(undoSpy).to.have.been.calledOnce;
+
+            press('z', 90);
+            expect(decision.name).to.equal('test 1 2');
+            expect(undoSpy).to.have.been.calledTwice;
+
+            press('z', 90, true);
+            expect(decision.name).to.equal('test 1 2 3');
+            expect(redoSpy).to.have.been.calledOnce;
+
+            press('y', 89);
+            expect(decision.name).to.equal('test 1 2 3 4');
+            expect(redoSpy).to.have.been.calledTwice;
+
+            if (type !== 'drd') {
+              expect(viewer.get('keyboard').getBinding()).to.exist;
+            } else {
+              expect(viewer.get('keyboard').getBinding()).not.to.exist;
+            }
+          });
+
+        });
+      });
+
+      it('should retain Enter/Shift+Enter navigation and last-row creation', async function() {
+        await modeler.open(modeler.getViews().find(view => view.type === 'decisionTable'));
+
+        const viewer = modeler.getActiveViewer();
+        const row = viewer.get('editorActions').trigger('addRule');
+        const firstCell = row.cells[0];
+        const decisionTable = viewer.get('sheet').getRoot().businessObject;
+
+        viewer.get('selection').select(firstCell.id);
+
+        function pressEnter(shiftKey = false) {
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+            key: 'Enter',
+            keyCode: 13,
+            shiftKey,
+            bubbles: true,
+            cancelable: true
+          }));
+        }
+
+        pressEnter();
+
+        expect(decisionTable.rule).to.have.length(2);
+        expect(viewer.get('cellSelection').getCellSelection()).not.to.equal(firstCell.id);
+
+        pressEnter(true);
+
+        expect(viewer.get('cellSelection').getCellSelection()).to.equal(firstCell.id);
+        expect(decisionTable.rule).to.have.length(2);
+      });
+    });
+
   });
 
 

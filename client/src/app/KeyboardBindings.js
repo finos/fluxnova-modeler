@@ -128,12 +128,12 @@ export default class KeyboardBindings {
     }
 
     // undo
-    if (commandOrCtrl && isUndo(event) && isEnabled(this.undo) && !hasRole(this.undo, 'undo')) {
+    if (!event.defaultPrevented && commandOrCtrl && isUndo(event) && isEnabled(this.undo) && !hasRole(this.undo, 'undo')) {
       action = getAction(this.undo);
     }
 
     // redo
-    if (commandOrCtrl && isRedo(event) && isEnabled(this.redo) && !hasRole(this.redo, 'redo')) {
+    if (!event.defaultPrevented && commandOrCtrl && isRedo(event) && isEnabled(this.redo) && !hasRole(this.redo, 'redo')) {
       action = getAction(this.redo);
     }
 
