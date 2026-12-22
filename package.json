@@ -87,7 +87,7 @@
     "electron-extension-installer": "^2.0.1",
     "electron-reloader": "^1.2.0",
     "eslint": "^9.39.1",
-    "eslint-plugin-bpmn-io": "^2.0.2",
+    "eslint-plugin-bpmn-io": "^2.2.0",
     "extract-zip": "file:vendor/extract-zip",
     "execa": "^1.0.0",
     "jest": "^30.2.0",
