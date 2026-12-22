@@ -90,6 +90,8 @@ Based on the [test diagram](./test.bpmn.png):
 * [ ] create a new Camunda Form
 * [ ] build [this form](./test.form.png) from scratch
 * [ ] add a regular expression (`^CAM-[0-9]+$`) to the invoice number field
+* [ ] enter values in the form preview, add another field, and verify that the existing values remain in the form output
+* [ ] before saving the new form, switch to another tab and back repeatedly; verify that components, unsaved changes, and undo/redo history are retained
 * [ ] save file on disk as `test.form`
 * [ ] file imports correctly after save
 * [ ] Set the __Execution Platform Version__ to `Camunda 8.4`

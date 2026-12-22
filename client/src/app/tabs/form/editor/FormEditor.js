@@ -8,5 +8,18 @@
  * except in compliance with the MIT License.
  */
 
-export { CamundaFormPlayground as FormPlayground } from '@camunda/form-playground';
+import { CamundaFormPlayground } from '@camunda/form-playground';
+
+import { retainPreviewData } from './retainPreviewData';
+
+export class FormPlayground extends CamundaFormPlayground {
+  constructor(options) {
+    super(options);
+
+    this.once('formPlayground.rendered', () => {
+      retainPreviewData(this.getEditor(), this.getForm());
+    });
+  }
+}
+
 export { createCamundaFormPlayground } from '@camunda/form-playground';
